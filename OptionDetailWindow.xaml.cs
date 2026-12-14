@@ -22,6 +22,9 @@ public partial class OptionDetailWindow : Window
     private readonly FuturesDataService _service = new();
     private readonly string _code;
     private readonly DispatcherTimer _timer;
+    private readonly OptionProducts.Parsed? _parsed;
+    private double _sigma;
+    private bool _sigmaLoaded;
 
     public static void Show(FuturesQuote q)
     {
@@ -36,6 +39,7 @@ public partial class OptionDetailWindow : Window
 
         // 静态信息（合约代码解析出品种、月份、方向、行权价、交易所）。
         var parsed = OptionProducts.TryParse(q.Code);
+        _parsed = parsed;
         NameText.Text = parsed != null
             ? $"{parsed.Info.Name}{parsed.Month} {(parsed.IsCall ? "购" : "沽")}{parsed.Strike}"
             : q.Name;
@@ -94,6 +98,42 @@ public partial class OptionDetailWindow : Window
         BidVolText.Text = $"{s.BidVolume:N0}";
         AskVolText.Text = $"{s.AskVolume:N0}";
         TimeText.Text = string.IsNullOrWhiteSpace(s.Time) ? "" : $"行情时间 {s.Time}";
+
+        await UpdateTheoreticalPriceAsync();
+    }
+
+    /// <summary>计算并显示期权理论价（Black-76 模型 + 标的期货历史波动率，估算值）。</summary>
+    private async Task UpdateTheoreticalPriceAsync()
+    {
+        if (_parsed == null)
+        {
+            TheoryText.Text = "理论价 --";
+            return;
+        }
+
+        // 标的合约，如 SA2612。
+        var symbol = _parsed.Sym.ToUpperInvariant() + _parsed.Month;
+
+        // 波动率变化缓慢，只在首次加载一次。
+        if (!_sigmaLoaded)
+        {
+            _sigmaLoaded = true;
+            var closes = await _service.GetDailyClosesAsync(symbol);
+            _sigma = Black76Pricing.HistoricalVolatility(closes);
+        }
+
+        double F = await _service.GetFuturePriceAsync(symbol);
+        double K = double.TryParse(_parsed.Strike, out var sk) ? sk : 0;
+        double T = Black76Pricing.TimeToExpiry(_parsed.Month, DateTime.Now);
+
+        if (F <= 0 || K <= 0 || _sigma <= 0 || T <= 0)
+        {
+            TheoryText.Text = "理论价 --";
+            return;
+        }
+
+        double theo = Black76Pricing.Price(_parsed.IsCall, F, K, T, Black76Pricing.RiskFreeRate, _sigma);
+        TheoryText.Text = $"理论价 {theo:0.###}（估算）";
     }
 
     private void UpdateDisplay(double last, double change)

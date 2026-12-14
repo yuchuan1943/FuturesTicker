@@ -318,6 +318,63 @@ public class FuturesDataService
         return data;
     }
 
+    /// <summary>获取标的期货合约的实时价（用于期权理论价的 F）。</summary>
+    /// <param name="symbol">标的合约代码，如 "SA2612"（大写）。</param>
+    public async Task<double> GetFuturePriceAsync(string symbol)
+    {
+        symbol = symbol.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(symbol)) return 0;
+
+        try
+        {
+            var url = "https://hq.sinajs.cn/list=nf_" + symbol;
+            var bytes = await Http.GetByteArrayAsync(url);
+            var text = Encoding.GetEncoding("GBK").GetString(bytes);
+
+            var quote = ParseLine(text);
+            return quote?.Last ?? 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>获取期货合约的日K收盘价序列（用于估算历史波动率）。</summary>
+    public async Task<List<double>> GetDailyClosesAsync(string symbol)
+    {
+        var result = new List<double>();
+        symbol = symbol.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(symbol)) return result;
+
+        try
+        {
+            var url = "https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20t=/InnerFuturesNewService.getDailyKLine?symbol=" + symbol;
+            var text = await Http.GetStringAsync(url);
+
+            int start = text.IndexOf('[');
+            int end = text.LastIndexOf(']');
+            if (start < 0 || end <= start) return result;
+
+            var json = text[start..(end + 1)];
+            using var doc = JsonDocument.Parse(json);
+            foreach (var el in doc.RootElement.EnumerateArray())
+            {
+                if (el.ValueKind != JsonValueKind.Object) continue;
+                if (el.TryGetProperty("c", out var c))
+                {
+                    var v = Num(c);
+                    if (v > 0) result.Add(v);
+                }
+            }
+        }
+        catch
+        {
+            // 忽略，返回空列表。
+        }
+        return result;
+    }
+
     private static FuturesQuote? ParseLine(string line)
     {
         int eq = line.IndexOf('=');

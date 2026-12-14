@@ -27,10 +27,14 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- 最新价 + 涨跌 -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,14">
-            <TextBlock x:Name="LastText" FontSize="34" FontWeight="SemiBold" Foreground="#222222" VerticalAlignment="Center"/>
-            <TextBlock x:Name="ChangeText" FontSize="14" Margin="12,0,0,6" VerticalAlignment="Bottom"/>
+        <!-- 最新价 + 涨跌 + 理论价 -->
+        <StackPanel Grid.Row="1" Margin="0,10,0,14">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="LastText" FontSize="34" FontWeight="SemiBold" Foreground="#222222" VerticalAlignment="Center"/>
+                <TextBlock x:Name="ChangeText" FontSize="14" Margin="12,0,0,6" VerticalAlignment="Bottom"/>
+            </StackPanel>
+            <TextBlock x:Name="TheoryText" FontSize="12" Foreground="#666666" Margin="2,6,0,0"
+                       Text="理论价 计算中…"/>
         </StackPanel>
 
         <!-- 明细网格 -->
