@@ -16,6 +16,9 @@
   <ItemGroup>
     <!-- 打包为 WPF 资源，供各窗口 Icon 通过 pack URI 引用 -->
     <Resource Include="app.ico" />
+    <!-- 打赏二维码：嵌入 exe，供「关于」窗口通过 pack URI 引用，永不丢图 -->
+    <Resource Include="Assets\donate-wechat.png" />
+    <Resource Include="Assets\donate-alipay.jpg" />
   </ItemGroup>
 
   <ItemGroup>

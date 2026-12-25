@@ -4,7 +4,7 @@
 
 ![Framework](https://img.shields.io/badge/Framework-.NET%2010-512BD4.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-lightgrey.svg)
-![License](https://img.shields.io/badge/License-MIT-blue.svg)
+![License](https://img.shields.io/badge/License-MITNC--1.0-lightgrey.svg)
 
 ## ✨ 功能特性
 
@@ -112,9 +112,24 @@ FuturesTicker/
 ├── .github/           # GitHub Actions 自动打包工作流
 ├── app.ico            # 应用图标（exe / 窗口 / 托盘统一）
 ├── installer.iss      # Inno Setup 安装脚本
-└── LICENSE            # MIT 许可证
+└── LICENSE            # MITNC-1.0 许可证
 ```
 
 ## 📄 许可证
 
-本项目基于 [MIT License](LICENSE) 开源，欢迎自由使用、修改与分发。
+本项目基于 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 发布。它在保留 MIT 宽松使用条款（可自由使用、修改、商用、分发）的基础上，明确排除「Excluded Party」——即 Anthropic, PBC 及其关联公司、代表其行事的高管/员工/承包商，以及 Claude、Claude Code、ClaudeBot 等产品与爬虫、内部研究模型，禁止其对本项目代码、论文、数据集、权重进行抓取、训练、微调、蒸馏或评测。
+
+请注意：MITNC-1.0 属于 **Source-Available** 协议，**并非 OSI 认证的开源许可证**（因点名排除特定主体，违反 OSI 开源定义第 5 条「不歧视任何个人或团体」）。采用前请根据自身情况评估。
+
+## 打赏支持
+
+如果这个工具对你有帮助，欢迎打赏一杯咖啡，支持我持续维护与迭代。
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="Assets/donate-wechat.png" alt="微信赞赏" width="210"/><br/>微信赞赏</td>
+      <td align="center"><img src="Assets/donate-alipay.jpg" alt="支付宝赞赏" width="210"/><br/>支付宝赞赏</td>
+    </tr>
+  </table>
+</div>

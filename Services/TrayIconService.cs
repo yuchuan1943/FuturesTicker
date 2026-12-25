@@ -49,6 +49,9 @@ public sealed class TrayIconService : IDisposable
         var open = new ToolStripMenuItem("打开主界面");
         open.Click += (_, _) => MainControlWindow.ShowWindow();
         menu.Items.Add(open);
+        var about = new ToolStripMenuItem("关于");
+        about.Click += (_, _) => AboutWindow.ShowAbout(null);
+        menu.Items.Add(about);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_mouseThroughItem);
         menu.Items.Add(_showColorItem);

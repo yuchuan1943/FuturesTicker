@@ -132,9 +132,12 @@
 
                 <Border Height="1" Background="#14000000" Margin="0,16,0,16"/>
 
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="恢复悬浮窗位置" Width="124" Click="ResetPos_Click"/>
-                    <Button Content="退出程序" Width="86" Margin="10,0,0,0" Click="Exit_Click"/>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="恢复悬浮窗位置" Width="124" Click="ResetPos_Click"/>
+                        <Button Content="关于" Width="72" Margin="10,0,0,0" Click="About_Click"/>
+                    </StackPanel>
+                    <Button Content="退出程序" Width="86" Margin="0,10,0,0" Click="Exit_Click"/>
                 </StackPanel>
             </StackPanel>
         </Grid>

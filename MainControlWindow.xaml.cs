@@ -341,6 +341,11 @@ public partial class MainControlWindow : Window
         MainWindow.Instance?.DockToTaskbar();
     }
 
+    private void About_Click(object sender, RoutedEventArgs e)
+    {
+        AboutWindow.ShowAbout(this);
+    }
+
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         Application.Current.Shutdown();

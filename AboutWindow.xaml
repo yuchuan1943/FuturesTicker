@@ -1,0 +1,61 @@
+<Window x:Class="FuturesTicker.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="关于 期货行情助手"
+        Icon="app.ico"
+        Width="480" Height="580"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        Background="#F7F7F7">
+    <StackPanel Margin="28,22">
+        <!-- 应用名 + 版本 -->
+        <TextBlock Text="期货行情助手" FontSize="21" FontWeight="SemiBold" Foreground="#222222" HorizontalAlignment="Center"/>
+        <TextBlock x:Name="VersionText" FontSize="12" Foreground="#999999" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+
+        <TextBlock Text="实时显示国内商品期货价格的桌面悬浮窗工具，贴任务栏常驻，涨红跌绿一目了然。"
+                   FontSize="12" Foreground="#555555" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,0"/>
+
+        <!-- GitHub 地址（可点击跳转） -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+            <TextBlock Text="GitHub：" FontSize="12" Foreground="#555555" VerticalAlignment="Center"/>
+            <TextBlock FontSize="12" VerticalAlignment="Center">
+                <Hyperlink NavigateUri="https://github.com/yuchuan1943/FuturesTicker"
+                           RequestNavigate="Github_RequestNavigate">
+                    github.com/yuchuan1943/FuturesTicker
+                </Hyperlink>
+            </TextBlock>
+        </StackPanel>
+
+        <Border Height="1" Background="#16000000" Margin="0,20,0,18"/>
+
+        <TextBlock Text="觉得好用？欢迎打赏支持" FontSize="14" FontWeight="SemiBold" Foreground="#333333" HorizontalAlignment="Center"/>
+
+        <!-- 打赏二维码 -->
+        <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                <Border Background="White" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="6" Padding="8">
+                    <Image Source="pack://application:,,,/Assets/donate-wechat.png"
+                           Width="158" Stretch="Uniform"/>
+                </Border>
+                <TextBlock Text="微信赞赏" FontSize="12" Foreground="#666666" HorizontalAlignment="Center" Margin="0,9,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                <Border Background="White" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="6" Padding="8">
+                    <Image Source="pack://application:,,,/Assets/donate-alipay.jpg"
+                           Width="158" Stretch="Uniform"/>
+                </Border>
+                <TextBlock Text="支付宝赞赏" FontSize="12" Foreground="#666666" HorizontalAlignment="Center" Margin="0,9,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Text="感谢每一位支持者" FontSize="11" Foreground="#AAAAAA" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+    </StackPanel>
+</Window>
