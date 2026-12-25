@@ -18,6 +18,7 @@ public partial class MinuteChartWindow : Window
     private static readonly SolidColorBrush AvgBrush = Make(0xFF, 0x98, 0x00);
     private static readonly SolidColorBrush SettleBrush = Make(0xBD, 0xBD, 0xBD);
     private static readonly SolidColorBrush AxisTextBrush = Make(0x99, 0x99, 0x99);
+    private static readonly SolidColorBrush GridBrush = Make(0xE8, 0xE8, 0xE8);
     private static readonly SolidColorBrush Red = Make(0xE5, 0x39, 0x35);
     private static readonly SolidColorBrush Green = Make(0x2E, 0x7D, 0x32);
     private static readonly SolidColorBrush Gray = Make(0x9E, 0x9E, 0x9E);
@@ -26,6 +27,15 @@ public partial class MinuteChartWindow : Window
     private readonly FuturesDataService _service = new();
     private readonly string _code;
     private double _prevSettle;
+
+    // 主图数据与坐标变换（供鼠标悬浮十字光标使用）。
+    private List<MinutePoint> _points = new();
+    private double _plotX0, _plotY0, _plotW, _plotH;
+    private double _minPrice, _maxPrice, _priceRange;
+    private Line? _crossV;
+    private Line? _crossH;
+    private Border? _tip;
+    private TextBlock? _tipText;
 
     public static void Show(FuturesQuote q)
     {
@@ -115,6 +125,7 @@ public partial class MinuteChartWindow : Window
     {
         Chart.Children.Clear();
         var pts = data.Points;
+        _points = pts;
 
         double w = Chart.ActualWidth;
         double h = Chart.ActualHeight;
@@ -123,6 +134,10 @@ public partial class MinuteChartWindow : Window
         const double padLeft = 8, padRight = 8, padTop = 10, padBottom = 18;
         double plotW = w - padLeft - padRight;
         double plotH = h - padTop - padBottom;
+        _plotX0 = padLeft;
+        _plotY0 = padTop;
+        _plotW = plotW;
+        _plotH = plotH;
 
         // 价格范围：价格线、均价线、昨结均纳入
         double min = _prevSettle, max = _prevSettle;
@@ -133,40 +148,63 @@ public partial class MinuteChartWindow : Window
         }
         if (max - min < 1e-9) { max += 1; min -= 1; }
         double range = max - min;
+        _minPrice = min;
+        _maxPrice = max;
+        _priceRange = range;
 
-        double X(int i) => padLeft + (pts.Count == 1 ? plotW / 2 : plotW * i / (pts.Count - 1));
-        double Y(double price) => padTop + (max - price) / range * plotH;
+        // ---- Y 轴网格线 + 价格刻度（分 4 段，5 个刻度值）----
+        const int ySegs = 4;
+        for (int t = 0; t <= ySegs; t++)
+        {
+            double val = min + range * t / ySegs;
+            double y = ChartY(val);
+
+            // 中间档位画浅色虚线网格线（顶/底贴边略过）。
+            if (t > 0 && t < ySegs)
+            {
+                Chart.Children.Add(new Line
+                {
+                    X1 = padLeft, Y1 = y, X2 = w - padRight, Y2 = y,
+                    Stroke = GridBrush, StrokeThickness = 0.6,
+                    StrokeDashArray = new DoubleCollection { 2, 3 },
+                });
+            }
+            AddYLabel(val, y);
+        }
 
         // 昨结虚线
         Chart.Children.Add(new Line
         {
-            X1 = padLeft, Y1 = Y(_prevSettle), X2 = w - padRight, Y2 = Y(_prevSettle),
+            X1 = padLeft, Y1 = ChartY(_prevSettle), X2 = w - padRight, Y2 = ChartY(_prevSettle),
             Stroke = SettleBrush, StrokeThickness = 1,
             StrokeDashArray = new DoubleCollection { 4, 3 },
         });
 
         // 均价线
         var avgLine = new Polyline { Stroke = AvgBrush, StrokeThickness = 1.5 };
-        for (int i = 0; i < pts.Count; i++) avgLine.Points.Add(new Point(X(i), Y(pts[i].AvgPrice)));
+        for (int i = 0; i < pts.Count; i++) avgLine.Points.Add(new Point(ChartX(i), ChartY(pts[i].AvgPrice)));
         Chart.Children.Add(avgLine);
 
         // 价格线
         var priceLine = new Polyline { Stroke = PriceBrush, StrokeThickness = 1.5 };
-        for (int i = 0; i < pts.Count; i++) priceLine.Points.Add(new Point(X(i), Y(pts[i].Price)));
+        for (int i = 0; i < pts.Count; i++) priceLine.Points.Add(new Point(ChartX(i), ChartY(pts[i].Price)));
         Chart.Children.Add(priceLine);
 
-        // 左侧价格刻度：最高 / 昨结 / 最低
-        AddYLabel(max, Y(max));
-        AddYLabel(_prevSettle, Y(_prevSettle));
-        AddYLabel(min, Y(min));
-
-        // 底部时间刻度：起止
-        AddXLabel(pts[0].Time, padLeft, h - padBottom + 4, left: true);
-        AddXLabel(pts[^1].Time, w - padRight, h - padBottom + 4, left: false);
+        // ---- X 轴时间刻度（均匀取 6 个点，首靠左 / 中间居中 / 尾靠右）----
+        const int xSegs = 5;
+        for (int t = 0; t <= xSegs; t++)
+        {
+            int i = (int)Math.Round((double)t / xSegs * (pts.Count - 1));
+            int align = t == 0 ? -1 : t == xSegs ? 1 : 0;
+            AddXLabel(pts[i].Time, ChartX(i), h - padBottom + 4, align);
+        }
 
         LegendText.Text = $"　　—— 价格 {pts[^1].Price:0.###}　　　—— 均价 {pts[^1].AvgPrice:0.###}　　　- - 昨结 {_prevSettle:0.###}";
 
-        // 成交量副图（红绿柱）
+        // 十字光标（最顶层，初始隐藏）。
+        BuildCrosshair();
+
+        // 成交量副图（红绿柱 + 持仓趋势）
         DrawVolumeChart(pts);
 
         // 头部：累计成交量、当前持仓量、持仓量相对开盘的变化
@@ -190,11 +228,13 @@ public partial class MinuteChartWindow : Window
         Chart.Children.Add(tb);
     }
 
-    private void AddXLabel(string text, double x, double y, bool left)
+    private void AddXLabel(string text, double x, double y, int align)
     {
         var tb = new TextBlock { Text = text, FontSize = 9, Foreground = AxisTextBrush };
         tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Canvas.SetLeft(tb, left ? x : x - tb.DesiredSize.Width);
+        double w = tb.DesiredSize.Width;
+        double left = align < 0 ? x : align > 0 ? x - w : x - w / 2;
+        Canvas.SetLeft(tb, left);
         Canvas.SetTop(tb, y);
         Chart.Children.Add(tb);
     }
@@ -290,5 +330,93 @@ public partial class MinuteChartWindow : Window
         Canvas.SetLeft(oiLabel, vw - oiLabel.DesiredSize.Width - 2);
         Canvas.SetTop(oiLabel, 0);
         VolumeChart.Children.Add(oiLabel);
+    }
+
+    private double ChartX(int i) =>
+        _plotX0 + (_points.Count <= 1 ? _plotW / 2 : _plotW * i / (_points.Count - 1));
+
+    private double ChartY(double price) =>
+        _plotY0 + (_maxPrice - price) / _priceRange * _plotH;
+
+    /// <summary>创建十字光标 + 数值气泡（初始隐藏），挂在主图最顶层。</summary>
+    private void BuildCrosshair()
+    {
+        _crossV = new Line
+        {
+            Stroke = Gray, StrokeThickness = 0.8,
+            StrokeDashArray = new DoubleCollection { 3, 2 },
+            Visibility = Visibility.Collapsed,
+        };
+        _crossH = new Line
+        {
+            Stroke = Gray, StrokeThickness = 0.8,
+            StrokeDashArray = new DoubleCollection { 3, 2 },
+            Visibility = Visibility.Collapsed,
+        };
+        _tip = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(0xE0, 0x2B, 0x2B, 0x2B)),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(7, 5, 7, 5),
+            Visibility = Visibility.Collapsed,
+        };
+        _tipText = new TextBlock { FontSize = 10.5, Foreground = Brushes.White, LineHeight = 16 };
+        _tip.Child = _tipText;
+
+        Chart.Children.Add(_crossV);
+        Chart.Children.Add(_crossH);
+        Chart.Children.Add(_tip);
+    }
+
+    private int NearestIndex(double x)
+    {
+        int n = _points.Count;
+        if (n == 0) return -1;
+        if (n == 1) return 0;
+        double t = _plotW > 0 ? (x - _plotX0) / _plotW : 0;
+        return Math.Clamp((int)Math.Round(t * (n - 1)), 0, n - 1);
+    }
+
+    private void Chart_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_points.Count == 0 || _crossV == null || _crossH == null || _tip == null || _tipText == null)
+            return;
+
+        var pos = e.GetPosition(Chart);
+        int i = NearestIndex(pos.X);
+        if (i < 0) return;
+
+        var p = _points[i];
+        double x = ChartX(i);
+        double y = ChartY(p.Price);
+
+        _crossV.X1 = _crossV.X2 = x;
+        _crossV.Y1 = _plotY0;
+        _crossV.Y2 = _plotY0 + _plotH;
+        _crossH.X1 = _plotX0;
+        _crossH.X2 = _plotX0 + _plotW;
+        _crossH.Y1 = _crossH.Y2 = y;
+        _crossV.Visibility = _crossH.Visibility = Visibility.Visible;
+
+        _tipText.Text = $"{p.Time}\n价格 {p.Price:0.###}\n均价 {p.AvgPrice:0.###}\n量 {p.Volume:0} 手\n持仓 {p.OpenInterest:0} 手";
+        _tipText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double tipW = _tipText.DesiredSize.Width + 14;
+        double tipH = _tipText.DesiredSize.Height + 10;
+
+        double tipX = x + 10;
+        if (tipX + tipW > _plotX0 + _plotW) tipX = x - 10 - tipW;
+        double tipY = y - tipH - 8;
+        if (tipY < _plotY0) tipY = y + 10;
+
+        Canvas.SetLeft(_tip, tipX);
+        Canvas.SetTop(_tip, tipY);
+        _tip.Visibility = Visibility.Visible;
+    }
+
+    private void Chart_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (_crossV != null) _crossV.Visibility = Visibility.Collapsed;
+        if (_crossH != null) _crossH.Visibility = Visibility.Collapsed;
+        if (_tip != null) _tip.Visibility = Visibility.Collapsed;
     }
 }

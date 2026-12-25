@@ -31,8 +31,9 @@
                        Text="成交量 -- 手　　持仓量 -- 手（较开盘 --）"/>
         </StackPanel>
 
-        <!-- 主图区（价格线 + 均价线 + 昨结线） -->
-        <Canvas x:Name="Chart" Grid.Row="1" Background="#FBFBFB" ClipToBounds="True"/>
+        <!-- 主图区（价格线 + 均价线 + 昨结线 + 刻度 + 十字光标） -->
+        <Canvas x:Name="Chart" Grid.Row="1" Background="#FBFBFB" ClipToBounds="True"
+                MouseMove="Chart_MouseMove" MouseLeave="Chart_MouseLeave"/>
 
         <!-- 成交量副图 -->
         <Canvas x:Name="VolumeChart" Grid.Row="2" Height="88" Margin="0,6,0,0" Background="#FBFBFB" ClipToBounds="True"/>
